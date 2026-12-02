@@ -1,0 +1,40 @@
+name: note_link
+description: NoteLink - Your Notes. Connected. Fast local Wi-Fi synchronization between Android and Windows.
+version: 1.0.0+1
+publish_to: 'none'
+
+environment:
+  sdk: ^3.6.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  flutter_localizations:
+    sdk: flutter
+  flutter_riverpod: ^2.6.1
+  flutter_local_notifications: ^23.0.4
+  drift: ^2.35.4
+  sqlite3: ^3.4.0
+  path: ^1.9.0
+  path_provider: ^2.1.5
+  uuid: ^4.2.1
+  crypto: ^3.0.6
+  http: ^1.2.2
+  multicast_dns: ^0.3.3+1
+  qr: ^4.0.1
+  shared_preferences: ^2.5.0
+  intl: ^0.20.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  integration_test:
+    sdk: flutter
+  flutter_lints: ^5.0.0
+  drift_dev: ^2.35.3
+  build_runner: ^2.4.13
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

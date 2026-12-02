@@ -1,0 +1,41 @@
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  android:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - run: yes | flutter doctor --android-licenses || true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build apk --release
+      - run: cp build/app/outputs/flutter-apk/app-release.apk NoteLink-android.apk
+      - uses: actions/upload-artifact@v4
+        with: { name: NoteLink-android.apk, path: NoteLink-android.apk }
+
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with: { flutter-version: 3.50.1, channel: stable, cache: true }
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build windows --release
+      - name: Package portable + installer
+        shell: pwsh
+        run: |
+          $bundle = "build/windows/x64/runner/Release"
+          Copy-Item -Recurse $bundle NoteLink-windows
+          Compress-Archive -Path NoteLink-windows -DestinationPath NoteLink-windows-portable.zip -Force
+      - uses: actions/upload-artifact@v4
+        with: { name: NoteLink-windows-portable.zip, path: NoteLink-windows-portable.zip }

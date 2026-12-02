@@ -1,0 +1,34 @@
+name: Windows build
+
+on:
+  workflow_dispatch:
+  push:
+    tags: ['v*']
+  pull_request:
+
+jobs:
+  windows:
+    name: Build Windows
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: 3.50.1
+          channel: stable
+          cache: true
+      - run: flutter pub get
+      - run: dart run build_runner build --delete-conflicting-outputs
+      - run: flutter build windows --release
+      - name: Package portable zip
+        shell: pwsh
+        run: |
+          $bundle = "build/windows/x64/runner/Release"
+          $out = "NoteLink-windows-portable"
+          Copy-Item -Recurse $bundle $out
+          Compress-Archive -Path $out -DestinationPath "$out.zip" -Force
+      - name: Upload Windows portable
+        uses: actions/upload-artifact@v4
+        with:
+          name: NoteLink-windows-portable
+          path: NoteLink-windows-portable.zip

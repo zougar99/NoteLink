@@ -1,0 +1,21 @@
+include: package:flutter_lints/flutter.yaml
+
+analyzer:
+  exclude:
+    - build/**
+    - android/**
+    - windows/**
+  language:
+    strict-casts: true
+    strict-inference: true
+    strict-raw-types: true
+  errors:
+    # This SDK nudges material -> material_ui, but package:flutter/material.dart
+    # remains fully supported; do not spam deprecation infos.
+    deprecated_member_use: ignore
+
+linter:
+  rules:
+    - avoid_empty_else
+    - prefer_final_locals
+    - prefer_single_quotes: true
