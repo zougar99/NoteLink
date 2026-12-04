@@ -1,4 +1,4 @@
-﻿//
+//
 //  Generated file. Do not edit.
 //
 
@@ -12,9 +12,9 @@
 
 void RegisterPlugins(flutter::PluginRegistry* registry) {
   AudioplayersWindowsPluginRegisterWithRegistrar(
-      registry->GetRegistrarForPlugin("audioplayers_windows_plugin"));
+      registry->GetRegistrarForPlugin("AudioplayersWindowsPlugin"));
   FileSelectorWindowsRegisterWithRegistrar(
-      registry->GetRegistrarForPlugin("file_selector_windows_plugin"));
+      registry->GetRegistrarForPlugin("FileSelectorWindows"));
   RecordWindowsPluginCApiRegisterWithRegistrar(
-      registry->GetRegistrarForPlugin("record_windows_plugin"));
+      registry->GetRegistrarForPlugin("RecordWindowsPluginCApi"));
 }
