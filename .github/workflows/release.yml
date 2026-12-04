@@ -39,3 +39,18 @@ jobs:
           Compress-Archive -Path NoteLink-windows -DestinationPath NoteLink-windows-portable.zip -Force
       - uses: actions/upload-artifact@v4
         with: { name: NoteLink-windows-portable.zip, path: NoteLink-windows-portable.zip }
+
+  release:
+    needs: [android, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts
+          merge-multiple: true
+      - uses: softprops/action-gh-release@v2
+        with:
+          generate_release_notes: true
+          files: |
+            artifacts/NoteLink-android.apk
+            artifacts/NoteLink-windows-portable.zip
