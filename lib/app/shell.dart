@@ -22,7 +22,9 @@ import '../features/settings/settings_screen.dart';
 import '../features/tags/tags_screen.dart';
 import '../features/transfers/transfers_screen.dart';
 import '../providers/app_providers.dart';
+import '../providers/update_provider.dart';
 import '../services/sync_controller.dart';
+import '../services/update_service.dart';
 import 'sections.dart';
 
 /// Focus node for the global search field, shared with keyboard shortcuts.
@@ -72,6 +74,7 @@ class AppShell extends ConsumerWidget {
                 child: Column(
                   children: <Widget>[
                     _TopBar(searchFocus: searchFocus),
+                    const _UpdateBanner(),
                     Expanded(
                       child: AnimatedSwitcher(
                         duration: AppMotion.base,
@@ -790,3 +793,64 @@ class _MobileDrawer extends ConsumerWidget {
     );
   }
 }
+
+class _UpdateBanner extends ConsumerWidget {
+  const _UpdateBanner();
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final UpdateState state = ref.watch(updateControllerProvider);
+    if (!state.shouldShowBanner) {
+      return const SizedBox.shrink();
+    }
+    final UpdateInfo info = state.availableUpdate!;
+    final ThemeData theme = Theme.of(context);
+    final ColorScheme scheme = theme.colorScheme;
+
+    return Material(
+      color: scheme.primaryContainer,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(
+          horizontal: AppSpacing.md,
+          vertical: AppSpacing.xs,
+        ),
+        child: Row(
+          children: <Widget>[
+            Icon(
+              Icons.system_update_rounded,
+              size: 18.0,
+              color: scheme.onPrimaryContainer,
+            ),
+            const SizedBox(width: AppSpacing.sm),
+            Expanded(
+              child: Text(
+                'NoteLink v${info.latestVersion} is available (current: v$appVersion)',
+                style: theme.textTheme.bodySmall?.copyWith(
+                  color: scheme.onPrimaryContainer,
+                  fontWeight: FontWeight.w600,
+                ),
+                overflow: TextOverflow.ellipsis,
+              ),
+            ),
+            TextButton(
+              onPressed: () =>
+                  UpdateService.openUrl(info.downloadUrlForCurrentPlatform),
+              child: const Text('Download'),
+            ),
+            IconButton(
+              tooltip: 'Dismiss',
+              icon: Icon(
+                Icons.close_rounded,
+                size: 18.0,
+                color: scheme.onPrimaryContainer,
+              ),
+              onPressed: () =>
+                  ref.read(updateControllerProvider.notifier).dismissBanner(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+}
+
