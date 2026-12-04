@@ -1,102 +1,88 @@
 # NoteLink
 
-**Your Notes. Connected.**
+**Your Notes. Your Media. All Connected.**
 
-NoteLink is a minimalist, cross-platform notes app for **Android + Windows** with
-local Wi-Fi synchronization. No cloud. No internet required. Your notes stay on
-your devices.
+NoteLink is a local-first notes, media and synchronization app for **Windows and
+Android**. No cloud, no account, no telemetry — your content stays on your devices
+and can move between them over your own Wi-Fi.
 
-- **Branding:** black surfaces, red accent, subtle blue secondary; light + dark themes.
-- **Notes:** create / read / edit / delete, auto-save, creation + modification dates,
-  search by title/content, copy content. Clean editor. No unrelated features.
-- **Local Wi-Fi sync (no cloud):**
-  - Windows = primary local sync host (authenticated local API + WebSocket).
-  - Android = sync client.
-  - mDNS / Bonjour discovery (`_notelink._tcp.local`) + manual IP fallback.
-  - Pairing tokens; QR pairing (`noteink://pair?token=XXXX`).
-  - WebSocket real-time + REST fallback; auto-reconnect; pending queue; duplicate
-    prevention; last-writer-wins conflict resolution; offline-safe pending writes;
-    never overwrite newer with older.
-- **Storage:** SQLite via Drift. UUID, title, content, created/modified, device id,
-  sync status, soft delete; migrations + transactions.
-- **Notifications:** Android channels + Windows toasts; toggleable categories.
-- **Backup/restore:** versioned local JSON backups.
-- **Security:** pairing auth, validation, rate limiting, revoke; no external services.
-- **GitHub updates + CI.**
+## What is implemented
+
+- **Notes** — create, edit, autosave, duplicate, pin, favorite, archive, soft
+  delete/restore, rich Markdown toolbar with rendered preview, word/character
+  counts, custom card colors, note revisions with version history and restore,
+  built-in and custom **templates**, **linked notes** with backlinks, a
+  duplicate-notes review (never automatic), lightweight **reminders**,
+  **quick capture** (`Ctrl+Shift+N`) and **global search** across notes, media,
+  tags and categories.
+- **Organization** — categories and tags with live counts, inline tag creation,
+  filtering, sorting, search, activity timeline.
+- **Media** — content-addressed local media store: image gallery with zoom viewer,
+  audio studio (record with live waveform, playback, seek, speed), file library,
+  Smart Inbox for unfiled items, storage overview. Identical files are stored once.
+- **Local sync (Windows host ↔ Android client)** — authenticated HTTP/WebSocket on
+  port 8080, manual IP + pairing token, pull/push, automatic propagation of local
+  edits, last-writer-wins conflict resolution, offline pending queue.
+- **UI** — premium dark/light themes with six accents, desktop sidebar shell,
+  responsive layout that collapses to an icon rail on phones, keyboard shortcuts,
+  context menus, empty states, toasts.
 
 ## Requirements
 
 - Flutter **3.50.1 stable** (Dart 3.14.0)
-- Windows build: Visual Studio 2022/2026 Build Tools + Windows 10 SDK (`flutter build windows`)
-- Android build: Android SDK + `flutter build apk` (see [docs/INSTALL.md](docs/INSTALL.md))
+- Windows: Visual Studio 2022/2026 Build Tools + Windows 10/11 SDK
+- Android: Android SDK + accepted licenses
 
 ## Quick start
 
 ```sh
-# Install Flutter 3.50.1 stable, then:
 flutter pub get
-dart run build_runner build --delete-conflicting-outputs
+dart run build_runner build
 
-# Run
-flutter run -d windows        # Windows desktop (sync host)
-flutter run                   # Android (sync client)
+# Windows (see docs/BUILD.md for the plugin-junction workaround)
+flutter run -d windows
 
-# Verify
-flutter analyze
-flutter test
+# Android
+flutter build apk --release --target-platform android-arm64
 ```
 
-## Build artifacts
+## Connect Windows and Android
 
-```sh
-# Android APK
-flutter build apk --release
-
-# Windows
-flutter build windows --release
-# portable zip + packaging: scripts/build_windows.ps1
-# Android: scripts/build_android.sh
-```
-
-## Sync model
-
-- Windows host binds `0.0.0.0:8080`, WebSocket `/ws`, REST `/api/notes`.
-- Sync op: `SyncOp { id, type upsert|remove, title, content, createdAt, updatedAt, deviceId }`.
-- Host applies conflict-resolved op then rebroadcasts; clients push pending
-  (`status != synced` or deleted) and requeue on failure; newer `updatedAt` wins;
-  equal timestamps idempotent.
-- Offline writes are never lost; pending queue flushes on reconnect; duplicate
-  ops are safe; tombstones prevent resurrection; stale ops never overwrite newer.
+1. On Windows launch NoteLink — the sync host starts automatically and listens on
+   port **8080**. Allow NoteLink through the Windows firewall for private
+   networks if asked.
+2. Open **Connected Devices** in NoteLink and note the **pairing token** and the
+   Windows **LAN address** (e.g. `192.168.1.23`).
+3. Install the APK on the Android device and put both devices on the same Wi-Fi
+   (an access point bridged to the same router also works; a repeater in a
+   different isolation mode may block direct connections).
+4. On Android open **Connected Devices**, press **Scan network** (the address is
+   filled automatically) or type it, enter the token, press **Connect**. Existing
+   notes are pulled and local notes are pushed.
+5. Edits on either device then propagate automatically while connected. Use
+   **Pull changes** / **Push pending** for a manual resync.
 
 ## Docs
 
-- [Architecture](docs/ARCHITECTURE.md)
-- [Sync protocol](docs/SYNC.md)
-- [Pairing & QR](docs/PAIRING.md)
-- [Build](docs/BUILD.md)
-- [Install](docs/INSTALL.md)
-- [Testing](docs/TESTING.md)
-- [Notifications](docs/NOTIFICATIONS.md)
-- [Backup](docs/BACKUP.md)
-- [Versioning](docs/VERSIONING.md)
+- [Build](docs/BUILD.md) — including the Windows plugin repair script
+- [Architecture](docs/ARCHITECTURE.md) · [Sync protocol](docs/SYNC.md)
+- [Testing](docs/TESTING.md) · [Backup](docs/BACKUP.md)
+- [Status tracker](DEVELOPMENT_PROGRESS.md) · [Changelog](CHANGELOG.md)
 
 ## Project structure
 
 ```
 lib/
-  core/        constants, device identity, logger, version
-  data/        drift database + dao, repositories, sync (server/client/engine/mdns)
-  domain/      entities, repository interfaces
-  features/    notes, editor, search, settings, sync/pairing screens
-  providers/   Riverpod providers
-  services/    notifications, backup, updates
-  theme/       light + dark themes
-android/       Android scaffold (com.note_link.app)
-windows/       Windows scaffold (NoteLink)
-test/          unit + widget + scenario tests
-docs/          documentation
-scripts/       build + icon scripts
-.github/       CI/CD workflows
+  app/          app root, shell, navigation sections
+  core/         constants, device identity, formatting, logging
+  design/       tokens, themes, component library
+  data/         drift database + DAOs, repositories, media store, sync client/server
+  domain/       entities + repository interfaces
+  features/     home, notes, editor, inbox, images, audio, files, tags,
+                activity, devices, settings
+  providers/    Riverpod wiring
+  services/     audio, notifications, backup, sync controller
+  windows/      runner and generated plugin registrant
 ```
 
 ## License

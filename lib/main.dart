@@ -2,52 +2,35 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'app/app.dart';
+import 'core/device.dart';
 import 'data/database/app_database.dart';
-import 'features/notes/notes_list_screen.dart';
+import 'data/storage/media_store.dart';
 import 'providers/app_providers.dart';
 import 'services/local_notification_service.dart';
-import 'theme/app_theme.dart';
-
-final GlobalKey<NavigatorState> navigatorKey = GlobalKey<NavigatorState>();
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   final SharedPreferences sharedPreferences = await SharedPreferences.getInstance();
+  await DeviceIdentity.init(sharedPreferences);
   final AppDatabase appDatabase = AppDatabase();
+  final MediaStore mediaStore = await MediaStore.open();
 
   try {
     await LocalNotificationService.instance.initialize();
   } catch (_) {
-    // Notifications are optional; keep app functional if unsupported.
+    // Notifications are optional; keep the app functional if unsupported.
   }
 
   runApp(
     ProviderScope(
-      overrides: [
+      overrides: <Override>[
         appDatabaseProvider.overrideWithValue(appDatabase),
         sharedPreferencesProvider.overrideWithValue(sharedPreferences),
+        mediaStoreProvider.overrideWithValue(mediaStore),
       ],
       child: const NoteLinkApp(),
     ),
   );
-}
-
-/// Root application widget for NoteLink.
-class NoteLinkApp extends ConsumerWidget {
-  const NoteLinkApp({super.key});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final ThemeMode themeMode = ref.watch(themeModeProvider);
-    return MaterialApp(
-      title: 'NoteLink',
-      debugShowCheckedModeBanner: false,
-      theme: NoteLinkTheme.light(),
-      darkTheme: NoteLinkTheme.dark(),
-      themeMode: themeMode,
-      navigatorKey: navigatorKey,
-      home: const NotesListScreen(),
-    );
-  }
 }

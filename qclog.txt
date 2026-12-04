@@ -1,0 +1,11 @@
+00:00 +0: loading C:/Users/werlist99/Desktop/NoteLink/test/quick_capture_test.dart
+00:00 +0: quickCaptureTitle uses the first line and truncates
+00:00 +1: quick capture creates a note from the top bar
+QC1 settled
+QC2 dialog
+QC3 saved
+QC4 navigated
+QC5 asserted
+QC5b toast gone
+QC6 disposed
+QC7 closed

@@ -19,6 +19,13 @@ class Note {
     required this.deviceId,
     required this.syncStatus,
     this.isDeleted = false,
+    this.isPinned = false,
+    this.isFavorite = false,
+    this.isArchived = false,
+    this.color,
+    this.categoryId,
+    this.reminderAt,
+    this.reminderNotified = false,
   });
 
   factory Note.fromMap(Map<String, dynamic> map) {
@@ -35,7 +42,26 @@ class Note {
       deviceId: (map['device_id'] as String?) ?? '',
       syncStatus: SyncStatus.fromValue((map['sync_status'] as num?)?.toInt() ?? SyncStatus.synced.value),
       isDeleted: (map['deleted_at'] as num?) != null,
+      isPinned: _asBool(map['is_pinned']),
+      isFavorite: _asBool(map['is_favorite']),
+      isArchived: _asBool(map['is_archived']),
+      color: (map['color'] as num?)?.toInt(),
+      categoryId: map['category_id'] as String?,
+      reminderAt: (map['reminder_at'] as num?) == null
+          ? null
+          : DateTime.fromMillisecondsSinceEpoch((map['reminder_at'] as num).toInt()),
+      reminderNotified: _asBool(map['reminder_notified']),
     );
+  }
+
+  static bool _asBool(Object? value) {
+    if (value is bool) {
+      return value;
+    }
+    if (value is num) {
+      return value != 0;
+    }
+    return false;
   }
 
   final String id;
@@ -46,18 +72,38 @@ class Note {
   final String deviceId;
   final SyncStatus syncStatus;
   final bool isDeleted;
+  final bool isPinned;
+  final bool isFavorite;
+  final bool isArchived;
+
+  /// Optional card color as 0xAARRGGBB; null means the theme default.
+  final int? color;
+
+  /// Optional category (folder-like grouping) id.
+  final String? categoryId;
+
+  /// Optional reminder time for this note.
+  final DateTime? reminderAt;
+
+  /// Whether the reminder notification was already shown.
+  final bool reminderNotified;
 
   bool get isActive => !isDeleted;
 
+  bool get isEmpty => title.trim().isEmpty && content.trim().isEmpty;
+
+  /// Short plain-text preview used by cards, lists and search results.
+  ///
+  /// The title is rendered separately, so the preview never repeats it.
   String get preview {
-    final String text = content.trim();
+    final String text = content
+        .replaceAll(RegExp(r'[#>*_`~\-]+'), ' ')
+        .replaceAll(RegExp(r'\s+'), ' ')
+        .trim();
     if (text.isEmpty) {
       return title.trim();
     }
-    if (title.trim().isEmpty) {
-      return text;
-    }
-    return '$title — $text';
+    return text;
   }
 
   Note copyWith({
@@ -69,6 +115,16 @@ class Note {
     String? deviceId,
     SyncStatus? syncStatus,
     bool? isDeleted,
+    bool? isPinned,
+    bool? isFavorite,
+    bool? isArchived,
+    int? color,
+    bool clearColor = false,
+    String? categoryId,
+    bool clearCategory = false,
+    DateTime? reminderAt,
+    bool clearReminder = false,
+    bool? reminderNotified,
   }) {
     return Note(
       id: id ?? this.id,
@@ -79,6 +135,13 @@ class Note {
       deviceId: deviceId ?? this.deviceId,
       syncStatus: syncStatus ?? this.syncStatus,
       isDeleted: isDeleted ?? this.isDeleted,
+      isPinned: isPinned ?? this.isPinned,
+      isFavorite: isFavorite ?? this.isFavorite,
+      isArchived: isArchived ?? this.isArchived,
+      color: clearColor ? null : (color ?? this.color),
+      categoryId: clearCategory ? null : (categoryId ?? this.categoryId),
+      reminderAt: clearReminder ? null : (reminderAt ?? this.reminderAt),
+      reminderNotified: reminderNotified ?? this.reminderNotified,
     );
   }
 
@@ -92,6 +155,13 @@ class Note {
       'device_id': deviceId,
       'sync_status': syncStatus.value,
       'deleted_at': isDeleted ? updatedAt.millisecondsSinceEpoch : null,
+      'is_pinned': isPinned,
+      'is_favorite': isFavorite,
+      'is_archived': isArchived,
+      'color': color,
+      'category_id': categoryId,
+      'reminder_at': reminderAt?.millisecondsSinceEpoch,
+      'reminder_notified': reminderNotified,
     };
   }
 
@@ -105,4 +175,7 @@ class Note {
 
   @override
   int get hashCode => id.hashCode;
+
+  @override
+  String toString() => 'Note($id, "$title")';
 }

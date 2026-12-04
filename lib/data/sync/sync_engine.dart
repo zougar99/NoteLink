@@ -45,6 +45,13 @@ class SyncConflictResolver {
             updatedAt: incoming.updatedAt,
             deviceId: incoming.deviceId,
             syncStatus: SyncStatus.synced,
+            isPinned: incoming.isPinned,
+            isFavorite: incoming.isFavorite,
+            isArchived: incoming.isArchived,
+            color: incoming.color,
+            categoryId: incoming.categoryId,
+            reminderAt: incoming.reminderAt,
+            reminderNotified: incoming.reminderNotified,
           )
         : (incoming.updatedAt.isAfter(local.updatedAt)
             ? local.copyWith(
@@ -55,6 +62,16 @@ class SyncConflictResolver {
                 deviceId: incoming.deviceId,
                 isDeleted: false,
                 syncStatus: SyncStatus.synced,
+                isPinned: incoming.isPinned,
+                isFavorite: incoming.isFavorite,
+                isArchived: incoming.isArchived,
+                color: incoming.color,
+                clearColor: incoming.color == null,
+                categoryId: incoming.categoryId,
+                clearCategory: incoming.categoryId == null,
+                reminderAt: incoming.reminderAt,
+                clearReminder: incoming.reminderAt == null,
+                reminderNotified: incoming.reminderNotified,
               )
             : local);
     return SyncApplyResult(applied: true, note: resolved);

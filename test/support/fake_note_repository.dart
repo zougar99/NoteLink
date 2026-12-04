@@ -10,9 +10,20 @@ class FakeNoteRepository implements NoteRepository {
   Stream<List<Note>> watchActiveNotes() => Stream<List<Note>>.value(activeNotes);
 
   @override
+  Stream<List<Note>> watchArchivedNotes() => Stream<List<Note>>.value(archivedNotes);
+
+  @override
+  Stream<List<Note>> watchDeletedNotes() => Stream<List<Note>>.value(trashedNotes);
+
+  @override
   Stream<List<Note>> watchAllNotes() => Stream<List<Note>>.value(allNotes);
 
-  List<Note> get activeNotes => _notes.values.where((n) => !n.isDeleted).toList();
+  List<Note> get activeNotes => _notes.values
+      .where((n) => !n.isDeleted && !n.isArchived)
+      .toList();
+  List<Note> get archivedNotes =>
+      _notes.values.where((n) => !n.isDeleted && n.isArchived).toList();
+  List<Note> get trashedNotes => _notes.values.where((n) => n.isDeleted).toList();
   List<Note> get allNotes => _notes.values.toList();
 
   @override
@@ -36,14 +47,88 @@ class FakeNoteRepository implements NoteRepository {
   }
 
   @override
+  Future<void> setPinned(String id, bool value) async {
+    final Note? n = _notes[id];
+    if (n != null) _notes[id] = n.copyWith(isPinned: value, syncStatus: SyncStatus.pending);
+  }
+
+  @override
+  Future<void> setFavorite(String id, bool value) async {
+    final Note? n = _notes[id];
+    if (n != null) {
+      _notes[id] = n.copyWith(isFavorite: value, syncStatus: SyncStatus.pending);
+    }
+  }
+
+  @override
+  Future<void> setArchived(String id, bool value) async {
+    final Note? n = _notes[id];
+    if (n != null) {
+      _notes[id] = n.copyWith(isArchived: value, syncStatus: SyncStatus.pending);
+    }
+  }
+
+  @override
+  Future<void> setColor(String id, int? color) async {
+    final Note? n = _notes[id];
+    if (n != null) {
+      _notes[id] = n.copyWith(
+        color: color,
+        clearColor: color == null,
+        syncStatus: SyncStatus.pending,
+      );
+    }
+  }
+
+  @override
+  Future<void> setCategory(String id, String? categoryId) async {
+    final Note? n = _notes[id];
+    if (n != null) {
+      _notes[id] = n.copyWith(
+        categoryId: categoryId,
+        clearCategory: categoryId == null,
+        syncStatus: SyncStatus.pending,
+      );
+    }
+  }
+
+  @override
+  Future<void> setReminder(String id, DateTime? at) async {
+    final Note? n = _notes[id];
+    if (n != null) {
+      _notes[id] = n.copyWith(
+        reminderAt: at,
+        clearReminder: at == null,
+        reminderNotified: false,
+        syncStatus: SyncStatus.pending,
+      );
+    }
+  }
+
+  @override
   Future<void> softDelete(String id) async {
     final Note? n = _notes[id];
     if (n != null) _notes[id] = n.copyWith(isDeleted: true, syncStatus: SyncStatus.pending);
   }
 
   @override
+  Future<void> restore(String id) async {
+    final Note? n = _notes[id];
+    if (n != null) {
+      _notes[id] = n.copyWith(isDeleted: false, syncStatus: SyncStatus.pending);
+    }
+  }
+
+  @override
   Future<void> purge(String id) async {
     _notes.remove(id);
+  }
+
+  @override
+  Future<int> emptyTrash() async {
+    final int count = trashedNotes.length;
+    _notes.removeWhere((_, n) => n.isDeleted);
+    return count;
   }
 
   @override
