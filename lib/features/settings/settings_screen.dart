@@ -19,7 +19,10 @@ import '../../domain/entities/note_template.dart';
 import '../../domain/entities/sync_status.dart';
 import '../../providers/app_providers.dart';
 import '../../providers/settings_provider.dart';
+import '../../providers/update_provider.dart';
+import '../../services/app_lock_service.dart';
 import '../../services/note_io_service.dart';
+import '../../services/update_service.dart';
 
 /// Settings with only implemented options.
 class SettingsScreen extends ConsumerWidget {
@@ -262,6 +265,12 @@ class SettingsScreen extends ConsumerWidget {
           ],
         ),
         _SettingsSection(
+          title: 'Security',
+          children: <Widget>[
+            _PinLockSettingRow(),
+          ],
+        ),
+        _SettingsSection(
           title: 'About',
           children: <Widget>[
             _SettingRow(
@@ -269,6 +278,8 @@ class SettingsScreen extends ConsumerWidget {
               subtitle: AppConstants.tagline,
               trailing: Text('v$appVersion', style: theme.textTheme.labelMedium),
             ),
+            const SizedBox(height: AppSpacing.sm),
+            _UpdateSettingRow(),
             const SizedBox(height: AppSpacing.sm),
             Text(
               'Device: ${DeviceIdentity.name}\n'
@@ -669,6 +680,163 @@ class _TemplateDialogState extends State<_TemplateDialog> {
           child: const Text('Save'),
         ),
       ],
+    );
+  }
+}
+
+class _UpdateSettingRow extends ConsumerWidget {
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final UpdateState state = ref.watch(updateControllerProvider);
+    final UpdateInfo? info = state.availableUpdate;
+
+    String subtitle;
+    if (state.checking) {
+      subtitle = 'Checking GitHub Releases (${AppConstants.githubOwner}/${AppConstants.githubRepo})...';
+    } else if (info != null) {
+      subtitle = 'Update available: v${info.latestVersion}';
+    } else if (state.error != null) {
+      subtitle = 'Could not check for updates';
+    } else if (state.checkedOnce) {
+      subtitle = 'You are on the latest version (v$appVersion)';
+    } else {
+      subtitle = 'Check GitHub Releases for new Windows & Android builds';
+    }
+
+    return _SettingRow(
+      title: 'Updates',
+      subtitle: subtitle,
+      trailing: Wrap(
+        spacing: AppSpacing.xs,
+        children: <Widget>[
+          if (info != null)
+            FilledButton.icon(
+              onPressed: () =>
+                  UpdateService.openUrl(info.downloadUrlForCurrentPlatform),
+              icon: const Icon(Icons.download_rounded, size: 16.0),
+              label: Text('Download v${info.latestVersion}'),
+            ),
+          OutlinedButton(
+            onPressed: state.checking
+                ? null
+                : () async {
+                    final UpdateInfo? found = await ref
+                        .read(updateControllerProvider.notifier)
+                        .checkForUpdates(notifyIfAvailable: false);
+                    if (!context.mounted) return;
+                    if (found != null) {
+                      AppToast.show(
+                        context,
+                        'NoteLink v${found.latestVersion} is available',
+                        kind: ToastKind.info,
+                      );
+                    } else {
+                      AppToast.show(
+                        context,
+                        'NoteLink v$appVersion is up to date',
+                        kind: ToastKind.success,
+                      );
+                    }
+                  },
+            child: state.checking
+                ? const SizedBox(
+                    width: 14.0,
+                    height: 14.0,
+                    child: CircularProgressIndicator(strokeWidth: 2.0),
+                  )
+                : const Text('Check for updates'),
+          ),
+        ],
+      ),
+    );
+  }
+}
+
+class _PinLockSettingRow extends StatefulWidget {
+  @override
+  State<_PinLockSettingRow> createState() => _PinLockSettingRowState();
+}
+
+class _PinLockSettingRowState extends State<_PinLockSettingRow> {
+  final AppLockService _lock = AppLockService();
+  bool _enabled = false;
+
+  @override
+  void initState() {
+    super.initState();
+    _refresh();
+  }
+
+  Future<void> _refresh() async {
+    final bool enabled = await _lock.isPinEnabled();
+    if (mounted) {
+      setState(() => _enabled = enabled);
+    }
+  }
+
+  Future<void> _promptSetPin() async {
+    final TextEditingController ctrl = TextEditingController();
+    final String? pin = await showDialog<String>(
+      context: context,
+      builder: (BuildContext ctx) => AlertDialog(
+        title: const Text('Set App PIN'),
+        content: TextField(
+          controller: ctrl,
+          keyboardType: TextInputType.number,
+          obscureText: true,
+          maxLength: 6,
+          decoration: const InputDecoration(
+            labelText: 'Enter 4–6 digit PIN',
+          ),
+        ),
+        actions: <Widget>[
+          TextButton(
+            onPressed: () => Navigator.of(ctx).pop(),
+            child: const Text('Cancel'),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.of(ctx).pop(ctrl.text.trim()),
+            child: const Text('Save'),
+          ),
+        ],
+      ),
+    );
+    if (pin != null && pin.length >= 4) {
+      await _lock.setPin(pin);
+      await _refresh();
+      if (mounted) {
+        AppToast.show(context, 'App PIN enabled', kind: ToastKind.success);
+      }
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return _SettingRow(
+      title: 'App PIN Lock',
+      subtitle: _enabled
+          ? 'PIN required when opening NoteLink'
+          : 'Protect your local notes with a 4–6 digit PIN',
+      trailing: Wrap(
+        spacing: AppSpacing.xs,
+        children: <Widget>[
+          if (_enabled)
+            OutlinedButton(
+              onPressed: () async {
+                await _lock.clearPin();
+                await _refresh();
+                if (context.mounted) {
+                  AppToast.show(context, 'App PIN removed', kind: ToastKind.info);
+                }
+              },
+              child: const Text('Disable'),
+            ),
+          FilledButton.tonal(
+            onPressed: _promptSetPin,
+            child: Text(_enabled ? 'Change PIN' : 'Enable PIN'),
+          ),
+        ],
+      ),
     );
   }
 }
