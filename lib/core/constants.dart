@@ -42,5 +42,11 @@ class AppConstants {
 
   /// Failed authentications allowed per window before the host answers 429.
   static const int maxAuthFailures = 40;
+
+  /// GitHub repository for automatic update checks.
+  static const String githubOwner = 'zougar99';
+  static const String githubRepo = 'NoteLink';
+  static const String githubReleasesUrl =
+      'https://github.com/$githubOwner/$githubRepo/releases';
   static const Duration authFailureWindow = Duration(minutes: 1);
 }
