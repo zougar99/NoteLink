@@ -3,11 +3,13 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:qr/qr.dart';
 
 import '../../core/device.dart';
 import '../../design/components.dart';
 import '../../design/tokens.dart';
 import '../../providers/app_providers.dart';
+import '../../services/qr_pairing_service.dart';
 import '../../services/sync_controller.dart';
 
 /// Connected Devices: run the Windows sync host or connect to one.
@@ -184,6 +186,70 @@ class _HostCard extends ConsumerWidget {
                   style: theme.textTheme.labelSmall,
                 ),
               const Spacer(),
+              if (running)
+                TextButton.icon(
+                  onPressed: () {
+                    final String host = sync.addresses.isNotEmpty
+                        ? sync.addresses.first
+                        : '127.0.0.1';
+                    final String payload = QrPairingPayload(
+                      host: host,
+                      port: 8080,
+                      token: sync.token ?? '',
+                      deviceName: DeviceIdentity.name,
+                    ).toUriString();
+                    showDialog<void>(
+                      context: context,
+                      builder: (BuildContext ctx) => AlertDialog(
+                        title: const Text('Pair via QR Code'),
+                        content: Column(
+                          mainAxisSize: MainAxisSize.min,
+                          children: <Widget>[
+                            Container(
+                              padding: const EdgeInsets.all(12.0),
+                              decoration: BoxDecoration(
+                                color: Colors.white,
+                                borderRadius: BorderRadius.circular(12.0),
+                              ),
+                              child: SizedBox(
+                                width: 200.0,
+                                height: 200.0,
+                                child: CustomPaint(
+                                  painter: _QrCodePainter(payload),
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12.0),
+                            SelectableText(
+                              '$host:8080',
+                              style: Theme.of(ctx).textTheme.bodySmall,
+                            ),
+                          ],
+                        ),
+                        actions: <Widget>[
+                          TextButton(
+                            onPressed: () {
+                              Clipboard.setData(ClipboardData(text: payload));
+                              Navigator.of(ctx).pop();
+                              AppToast.show(
+                                context,
+                                'Pairing link copied',
+                                kind: ToastKind.success,
+                              );
+                            },
+                            child: const Text('Copy link'),
+                          ),
+                          FilledButton(
+                            onPressed: () => Navigator.of(ctx).pop(),
+                            child: const Text('Close'),
+                          ),
+                        ],
+                      ),
+                    );
+                  },
+                  icon: const Icon(Icons.qr_code_rounded, size: 17.0),
+                  label: const Text('QR Code'),
+                ),
               if (running)
                 TextButton.icon(
                   onPressed: () async {
@@ -449,4 +515,37 @@ class _ConnectCard extends ConsumerWidget {
       ),
     );
   }
+}
+
+class _QrCodePainter extends CustomPainter {
+  _QrCodePainter(this.data);
+
+  final String data;
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    final QrCode qrCode = QrCode.fromData(
+      data: data,
+      errorCorrectLevel: QrErrorCorrectLevel.M,
+    );
+    final QrImage qrImage = QrImage(qrCode);
+    final int count = qrImage.moduleCount;
+    final double cellSize = size.width / count;
+    final Paint paint = Paint()..color = Colors.black;
+
+    for (int r = 0; r < count; r++) {
+      for (int c = 0; c < count; c++) {
+        if (qrImage.isDark(r, c)) {
+          canvas.drawRect(
+            Rect.fromLTWH(c * cellSize, r * cellSize, cellSize, cellSize),
+            paint,
+          );
+        }
+      }
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _QrCodePainter oldDelegate) =>
+      oldDelegate.data != data;
 }
