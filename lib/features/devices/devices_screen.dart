@@ -194,8 +194,8 @@ class _HostCard extends ConsumerWidget {
                         : '127.0.0.1';
                     final String payload = QrPairingPayload(
                       host: host,
-                      port: 8080,
-                      token: sync.token ?? '',
+                      port: sync.port,
+                      token: sync.token,
                       deviceName: DeviceIdentity.name,
                     ).toUriString();
                     showDialog<void>(
